@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">Склад</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<nav th:fragment="header" class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" th:href="@{/}">СКЛАД</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#mainNavbar" aria-controls="mainNavbar"
+                aria-expanded="false" aria-label="Переключить навигацию">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <div class="navbar-nav me-auto" sec:authorize="isAuthenticated()">
+                <a class="nav-link" th:href="@{/}">Каталог</a>
+                <a class="nav-link" th:href="@{/operations}">Журнал операций</a>
+                <a class="nav-link" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/products}">Товары</a>
+                <a class="nav-link" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/categories}">Категории</a>
+                <a class="nav-link" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}">Пользователи</a>
+            </div>
+            <div class="d-flex align-items-center gap-2" sec:authorize="isAuthenticated()">
+                <span class="navbar-text text-white" th:if="${currentUser != null}">
+                    <span th:text="${currentUser.displayName}">Пользователь</span>
+                    <span class="badge text-bg-secondary" th:text="${currentUser.roleLabel}">Роль</span>
+                </span>
+                <a class="btn btn-outline-light btn-sm" th:href="@{/profile/password}">Сменить пароль</a>
+                <form th:action="@{/logout}" method="post" class="d-inline">
+                    <button class="btn btn-outline-light btn-sm" type="submit">Выход</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div th:fragment="alerts" class="container mt-3">
+    <div th:if="${message}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${message}">Сообщение</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${error}">Ошибка</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+    </div>
+</div>
+
+<div th:fragment="passwordModal">
+    <div th:if="${currentUser != null and currentUser.mustChangePassword}"
+         class="modal fade" id="passwordWarningModal" tabindex="-1"
+         aria-labelledby="passwordWarningModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-warning-subtle">
+                    <h5 class="modal-title" id="passwordWarningModalLabel">Смените стартовый пароль</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Вы вошли со стартовым паролем администратора.</p>
+                    <p class="mb-0">В целях безопасности смените пароль. Предупреждение будет отображаться
+                        при каждом входе, пока пароль не изменён.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Позже</button>
+                    <a class="btn btn-warning" th:href="@{/profile/password}">Сменить пароль</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:if="${currentUser != null and currentUser.mustChangePassword}">
+        document.addEventListener('DOMContentLoaded', function () {
+            var modalElement = document.getElementById('passwordWarningModal');
+            if (modalElement) {
+                new bootstrap.Modal(modalElement).show();
+            }
+        });
+    </script>
+</th:block>
+
+<footer th:fragment="footer" class="container text-center text-muted small py-4">
+    Склад · учебный проект
+</footer>
+</body>
+</html>

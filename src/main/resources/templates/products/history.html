@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${'История — ' + product.name})}"></head>
+<body class="bg-light">
+<header th:replace="~{fragments/layout :: header}"></header>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container pb-5">
+    <div class="mb-3">
+        <a th:if="${product.active}" th:href="@{/products/{id}(id=${product.id})}"
+           class="text-decoration-none">← К товару</a>
+        <a th:unless="${product.active}" th:href="@{/operations}"
+           class="text-decoration-none">← К журналу операций</a>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">История операций</h1>
+            <p class="mb-0">
+                <span class="fw-semibold" th:text="${product.name}">Товар</span>
+                <span class="text-muted font-monospace" th:text="${'· ' + product.article}">· ART-001</span>
+            </p>
+        </div>
+        <span th:if="${!product.active}" class="badge text-bg-secondary align-self-center">Товар в архиве</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover bg-white shadow-sm rounded overflow-hidden">
+            <thead class="table-light">
+            <tr>
+                <th>Дата</th>
+                <th>Операция</th>
+                <th class="text-end">Кол-во</th>
+                <th>Получатель / возвращающий</th>
+                <th>Выполнил</th>
+                <th class="text-end">Остаток</th>
+                <th>Комментарий</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="operation : ${operations}">
+                <td class="text-nowrap"
+                    th:text="${#temporals.format(operation.timestamp, 'dd.MM.yyyy HH:mm')}">01.01.2026 10:00</td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${operation.type.name() == 'ISSUE'} ? 'text-bg-warning' : 'text-bg-success'"
+                          th:text="${operation.type.label}">Выдача</span>
+                </td>
+                <td class="text-end fw-semibold"
+                    th:text="${(operation.type.name() == 'ISSUE' ? '-' : '+') + operation.quantity}">-1</td>
+                <td th:text="${operation.recipient}">Получатель</td>
+                <td th:text="${operation.performedBy.displayName}">Сотрудник</td>
+                <td class="text-end text-nowrap"
+                    th:text="${operation.balanceBefore + ' → ' + operation.balanceAfter}">0 → 0</td>
+                <td th:text="${operation.comment ?: '—'}">—</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(operations)}">
+                <td colspan="7" class="text-center text-muted py-4">Операций по товару пока нет.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: passwordModal}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

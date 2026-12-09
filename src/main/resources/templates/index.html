@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Каталог — Склад')}"></head>
+<body class="bg-light">
+<header th:replace="~{fragments/layout :: header}"></header>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0">Каталог товаров</h1>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/products/new}" class="btn btn-outline-primary btn-sm">
+            Добавить товар
+        </a>
+    </div>
+
+    <form method="get" th:action="@{/}" class="card card-body mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-5 col-md-6">
+                <label for="query" class="form-label">Поиск</label>
+                <input type="text" id="query" name="query" class="form-control"
+                       th:value="${criteria.query}"
+                       placeholder="Название, артикул или категория">
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label for="categoryId" class="form-label">Категория</label>
+                <select id="categoryId" name="categoryId" class="form-select">
+                    <option value="">Все категории</option>
+                    <option th:each="category : ${categories}"
+                            th:value="${category.id}"
+                            th:text="${category.name + (category.active ? '' : ' (архив)')}"
+                            th:selected="${criteria.categoryId != null and criteria.categoryId == category.id}">
+                    </option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label for="availability" class="form-label">Наличие</label>
+                <select id="availability" name="availability" class="form-select">
+                    <option value="ALL" th:selected="${criteria.availability == 'ALL'}">Все</option>
+                    <option value="IN_STOCK" th:selected="${criteria.availability == 'IN_STOCK'}">Есть в наличии</option>
+                    <option value="OUT_OF_STOCK" th:selected="${criteria.availability == 'OUT_OF_STOCK'}">Нет в наличии</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6 d-grid">
+                <button type="submit" class="btn btn-primary">Найти</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover bg-white shadow-sm rounded overflow-hidden">
+            <thead class="table-light">
+            <tr>
+                <th scope="col">Артикул</th>
+                <th scope="col">Товар</th>
+                <th scope="col">Категория</th>
+                <th scope="col" class="text-end">Остаток</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="product : ${products}">
+                <td class="text-muted font-monospace" th:text="${product.article}">ART-001</td>
+                <td>
+                    <a class="fw-semibold text-decoration-none"
+                       th:href="@{/products/{id}(id=${product.id})}"
+                       th:text="${product.name}">Товар</a>
+                </td>
+                <td th:text="${product.category.name}">Категория</td>
+                <td class="text-end">
+                    <span class="badge"
+                          th:classappend="${product.quantity > 0} ? 'text-bg-success' : 'text-bg-secondary'"
+                          th:text="${product.quantity + ' ' + product.unit.label}">0 шт.</span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(products)}">
+                <td colspan="4" class="text-center text-muted py-4">Товары не найдены.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: passwordModal}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

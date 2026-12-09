@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Не найдено — Склад')}"></head>
+<body class="bg-light">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container py-5" style="max-width: 720px;">
+    <div class="card shadow-sm text-center">
+        <div class="card-body py-5">
+            <div class="display-5 fw-bold text-secondary">404</div>
+            <h1 class="h4 mt-2">Не найдено</h1>
+            <p class="text-muted" th:text="${message ?: 'Запрошенный объект не найден.'}">
+                Запрошенный объект не найден.
+            </p>
+            <a sec:authorize="isAuthenticated()" th:href="@{/}" class="btn btn-primary">На главную</a>
+            <a sec:authorize="!isAuthenticated()" th:href="@{/login}" class="btn btn-primary">Войти</a>
+        </div>
+    </div>
+</main>
+<div th:replace="~{fragments/layout :: passwordModal}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

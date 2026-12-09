@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: warehouse
+  datasource:
+    url: jdbc:h2:file:./data/warehouse;DB_CLOSE_ON_EXIT=FALSE;LOCK_TIMEOUT=10000
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: false
+  thymeleaf:
+    cache: true
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+warehouse:
+  bootstrap-admin:
+    enabled: true
+    username: ${WAREHOUSE_ADMIN_USERNAME:admin}
+    password: ${WAREHOUSE_ADMIN_PASSWORD:ADMIN}
+    display-name: Администратор
+  demo-data:
+    enabled: false
