@@ -13,7 +13,3 @@ spring:
 logging:
   level:
     com.example.warehouse: DEBUG
-
-warehouse:
-  demo-data:
-    enabled: true

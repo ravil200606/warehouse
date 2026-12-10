@@ -32,4 +32,4 @@ warehouse:
     password: ${WAREHOUSE_ADMIN_PASSWORD:ADMIN}
     display-name: Администратор
   demo-data:
-    enabled: false
+    enabled: ${WAREHOUSE_DEMO_DATA_ENABLED:true}

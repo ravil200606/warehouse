@@ -7,6 +7,7 @@ services:
       TZ: "${WAREHOUSE_TZ:-Etc/UTC}"
       WAREHOUSE_ADMIN_USERNAME: "${WAREHOUSE_ADMIN_USERNAME:-admin}"
       WAREHOUSE_ADMIN_PASSWORD: "${WAREHOUSE_ADMIN_PASSWORD:-ADMIN}"
+      WAREHOUSE_DEMO_DATA_ENABLED: "${WAREHOUSE_DEMO_DATA_ENABLED:-true}"
     volumes:
       - warehouse-data:/app/data
     restart: unless-stopped

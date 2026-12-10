@@ -1,28 +1,30 @@
 package com.example.warehouse.config;
 
+import com.example.warehouse.dto.IssueForm;
+import com.example.warehouse.dto.ReturnForm;
 import com.example.warehouse.dto.UserForm;
 import com.example.warehouse.entity.Category;
 import com.example.warehouse.entity.Product;
 import com.example.warehouse.entity.Role;
 import com.example.warehouse.entity.Unit;
 import com.example.warehouse.repository.CategoryRepository;
+import com.example.warehouse.repository.OperationRepository;
 import com.example.warehouse.repository.ProductRepository;
 import com.example.warehouse.repository.UserRepository;
+import com.example.warehouse.service.OperationService;
 import com.example.warehouse.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 @Component
-@Profile("dev")
-@Order(20)
 @ConditionalOnProperty(prefix = "warehouse.demo-data", name = "enabled", havingValue = "true")
-public class DemoDataInitializer implements ApplicationRunner {
+public class DemoDataInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataInitializer.class);
 
@@ -30,65 +32,104 @@ public class DemoDataInitializer implements ApplicationRunner {
     private final UserService userService;
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final OperationRepository operationRepository;
+    private final OperationService operationService;
 
     public DemoDataInitializer(UserRepository userRepository,
                                UserService userService,
                                CategoryRepository categoryRepository,
-                               ProductRepository productRepository) {
+                               ProductRepository productRepository,
+                               OperationRepository operationRepository,
+                               OperationService operationService) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
+        this.operationRepository = operationRepository;
+        this.operationService = operationService;
     }
 
-    @Override
-    public void run(ApplicationArguments args) {
-        createDemoEmployee();
-        if (productRepository.count() > 0) {
-            return;
+    // После bootstrap администратора, включая обновление существующей базы с одним администратором.
+    boolean seedUnusedWarehouse() {
+        if (userRepository.count() != 1 || userRepository.countByRoleAndActiveTrue(Role.ADMIN) != 1
+                || categoryRepository.count() != 0 || productRepository.count() != 0 || operationRepository.count() != 0) {
+            return false;
         }
+        if (userRepository.existsByUsernameIgnoreCase("emp1") || userRepository.existsByUsernameIgnoreCase("emp2")) {
+            log.warn("Демо-данные не загружены: стартовый администратор занимает логин emp1 или emp2.");
+            return false;
+        }
+        createEmployee("emp1", "employee1", "Кладовщик Петров");
+        createEmployee("emp2", "employee2", "Кладовщик Смирнова");
 
-        Category computers = category("Компьютерная техника", "Компьютеры, мониторы и периферия");
-        Category office = category("Канцелярия", "Бумага, ручки и офисные принадлежности");
-        Category tools = category("Инструменты", "Ручной и измерительный инструмент");
-
-        product("Ноутбук Lenovo ThinkPad", "LAP-001", computers, "14 дюймов, 16 ГБ ОЗУ", Unit.PIECE, 12);
-        product("Монитор Dell UltraSharp", "MON-001", computers, "27 дюймов, IPS", Unit.PIECE, 4);
-        product("Клавиатура Logitech", "KB-001", computers, "Проводная, USB", Unit.PIECE, 0);
-        product("Ручка шариковая синяя", "PEN-001", office, "Толщина линии 0,7 мм", Unit.PIECE, 100);
-        product("Бумага А4", "PAP-001", office, "500 листов, 80 г/м²", Unit.PACK, 30);
-        product("Рулетка измерительная", "TOOL-001", tools, "5 метров", Unit.PIECE, 7);
-
-        log.info("Демонстрационные данные профиля dev созданы.");
+        seedCategory("Ноутбуки", "LAP", "Ноутбук",
+                "Lenovo ThinkPad T14", "Lenovo IdeaPad Slim 5", "Dell Latitude 5450",
+                "Dell XPS 13", "HP ProBook 440", "HP EliteBook 840", "ASUS Zenbook 14",
+                "ASUS Vivobook 15", "Acer Swift Go 14", "Apple MacBook Air M3", "MSI Modern 15");
+        seedCategory("Видеокарты", "GPU", "Видеокарта",
+                "GeForce RTX 3050", "GeForce RTX 3060", "GeForce RTX 4060", "GeForce RTX 4060 Ti",
+                "GeForce RTX 4070", "GeForce RTX 4070 Super", "Radeon RX 6600", "Radeon RX 7600",
+                "Radeon RX 7700 XT", "Radeon RX 7800 XT", "Intel Arc A770");
+        seedCategory("Принтеры и МФУ", "PRN", "",
+                "Принтер HP LaserJet M209dw", "МФУ HP LaserJet MFP M234dw", "Принтер Canon i-SENSYS LBP243dw",
+                "МФУ Canon PIXMA G3470", "Принтер Brother HL-L2445DW", "МФУ Brother DCP-L2620DW",
+                "МФУ Epson EcoTank L3250", "МФУ Epson EcoTank L4260", "Принтер Xerox Phaser 3020",
+                "Принтер Kyocera ECOSYS P2235dn", "Принтер Pantum P2500W");
+        seedCategory("Мониторы", "MON", "Монитор",
+                "Dell UltraSharp U2723QE", "Dell P2422H", "LG 27UP850", "LG 24MP400", "Samsung S27A600",
+                "Samsung Odyssey G5", "BenQ GW2480", "ASUS ProArt PA278QV", "AOC Q27G2S",
+                "Philips 243V7QDSB", "ViewSonic VA2432-H");
+        seedCategory("Периферия", "PER", "",
+                "Клавиатура Logitech K120", "Клавиатура Logitech MX Keys S", "Клавиатура Keychron K2",
+                "Мышь Logitech M185", "Мышь Logitech MX Master 3S", "Мышь Razer DeathAdder Essential",
+                "Веб-камера Logitech C920", "Веб-камера Microsoft LifeCam HD-3000", "Гарнитура Jabra Evolve2 40",
+                "Гарнитура HyperX Cloud III", "USB-концентратор Anker 341");
+        return true;
     }
 
-    private void createDemoEmployee() {
-        if (userRepository.existsByUsernameIgnoreCase("employee")) {
-            return;
-        }
+    private void createEmployee(String username, String password, String displayName) {
         UserForm form = new UserForm();
-        form.setUsername("employee");
-        form.setDisplayName("Кладовщик Петров");
+        form.setUsername(username);
+        form.setDisplayName(displayName);
         form.setRole(Role.EMPLOYEE);
-        form.setPassword("employee");
+        form.setPassword(password);
         userService.create(form);
     }
 
-    private Category category(String name, String description) {
-        return categoryRepository.findByNameIgnoreCase(name)
-                .orElseGet(() -> categoryRepository.save(new Category(name, description)));
+    private void seedCategory(String categoryName, String articlePrefix, String productType, String... models) {
+        Category category = categoryRepository.save(new Category(categoryName, null));
+        List<Product> products = new ArrayList<>();
+        for (int i = 0; i < models.length; i++) {
+            String article = articlePrefix + "-" + (101 + i);
+            String name = productType.isEmpty() ? models[i] : productType + " " + models[i];
+            Product product = new Product(name, article, category, null, Unit.PIECE);
+            // Начальный остаток демо-склада задаётся без операции поступления (спецификация, § 14).
+            product.setQuantity(i == models.length - 1 ? 0 : 3 + i);
+            products.add(productRepository.save(product));
+        }
+        createOperations(products);
     }
 
-    /**
-     * Демо-товар создаётся сразу с ненулевым остатком в обход {@code OperationService}.
-     * Это осознанное исключение только для профиля {@code dev}: спецификация (§ 14)
-     * и AGENTS.md разрешают задавать начальные остатки отдельно от пользовательских
-     * сценариев, пока операция поступления не входит в первую версию.
-     */
-    private void product(String name, String article, Category category,
-                         String description, Unit unit, int quantity) {
-        Product product = new Product(name, article, category, description, unit);
-        product.setQuantity(quantity);
-        productRepository.save(product);
+    private void createOperations(List<Product> products) {
+        // Три выдачи и два возврата для каждой категории.
+        for (int i = 0; i < 3; i++) {
+            Product product = products.get(i);
+            String recipient = i == 1 ? "Учебный класс" : "Отдел поддержки";
+
+            IssueForm issue = new IssueForm();
+            issue.setRequestId(UUID.randomUUID());
+            issue.setQuantity(2);
+            issue.setRecipient(recipient);
+            issue.setComment("Демонстрационная выдача оборудования");
+            operationService.issue(product.getId(), issue, i == 1 ? "emp2" : "emp1");
+
+            if (i < 2) {
+                ReturnForm returned = new ReturnForm();
+                returned.setQuantity(1);
+                returned.setRecipient(recipient);
+                returned.setComment("Демонстрационный частичный возврат");
+                operationService.returnProduct(product.getId(), returned, i == 1 ? "emp1" : "emp2");
+            }
+        }
     }
 }
