@@ -15,3 +15,6 @@ out/
 /data/*.mv.db
 /data/*.trace.db
 /data/*.lock.db
+
+# Local Docker Compose settings (may contain credentials)
+/.env
