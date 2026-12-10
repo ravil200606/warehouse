@@ -1,5 +1,12 @@
 package com.example.warehouse.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import com.example.warehouse.dto.UserForm;
 import com.example.warehouse.exception.BusinessException;
 import com.example.warehouse.exception.DuplicateUsernameException;
@@ -27,20 +34,26 @@ public class AdminUserController {
         this.userService = userService;
     }
 
+    @Operation(summary = "Список пользователей")
     @GetMapping
     public String list(Model model) {
         model.addAttribute("users", userService.findAll());
         return "users/list";
     }
 
+    @Operation(summary = "Форма создания пользователя")
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("userForm", new UserForm());
         return "users/form";
     }
 
+    @Operation(summary = "Создать пользователя", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = UserForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/users", content = @Content)
     @PostMapping
-    public String create(@Valid @ModelAttribute("userForm") UserForm form,
+    public String create(@Parameter(hidden = true) @Valid @ModelAttribute("userForm") UserForm form,
                          BindingResult bindingResult,
                          Model model,
                          RedirectAttributes redirectAttributes) {
@@ -57,9 +70,11 @@ public class AdminUserController {
         return "redirect:/admin/users";
     }
 
+    @Operation(summary = "Изменить активность пользователя")
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/users", content = @Content)
     @PostMapping("/{id}/toggle-active")
     public String toggleActive(@PathVariable Long id,
-                               @AuthenticationPrincipal WarehouseUserDetails currentUser,
+                               @Parameter(hidden = true) @AuthenticationPrincipal WarehouseUserDetails currentUser,
                                RedirectAttributes redirectAttributes) {
         try {
             userService.toggleActive(id, currentUser.getUsername());

@@ -1,5 +1,12 @@
 package com.example.warehouse.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import com.example.warehouse.dto.CategoryForm;
 import com.example.warehouse.entity.Category;
 import com.example.warehouse.exception.DuplicateCategoryException;
@@ -27,20 +34,26 @@ public class AdminCategoryController {
         this.categoryService = categoryService;
     }
 
+    @Operation(summary = "Список категорий")
     @GetMapping
     public String list(Model model) {
         model.addAttribute("categories", categoryService.findAll());
         return "categories/list";
     }
 
+    @Operation(summary = "Форма создания категории")
     @GetMapping("/new")
     public String createForm(Model model) {
         prepareForm(model, new CategoryForm(), false, "/admin/categories", "Новая категория");
         return FORM_VIEW;
     }
 
+    @Operation(summary = "Создать категорию", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = CategoryForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/categories", content = @Content)
     @PostMapping
-    public String create(@Valid @ModelAttribute("categoryForm") CategoryForm form,
+    public String create(@Parameter(hidden = true) @Valid @ModelAttribute("categoryForm") CategoryForm form,
                          BindingResult bindingResult,
                          Model model,
                          RedirectAttributes redirectAttributes) {
@@ -59,6 +72,7 @@ public class AdminCategoryController {
         return "redirect:/admin/categories";
     }
 
+    @Operation(summary = "Форма редактирования категории")
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         Category category = categoryService.findById(id);
@@ -67,9 +81,13 @@ public class AdminCategoryController {
         return FORM_VIEW;
     }
 
+    @Operation(summary = "Изменить категорию", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = CategoryForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/categories", content = @Content)
     @PostMapping("/{id}")
     public String update(@PathVariable Long id,
-                         @Valid @ModelAttribute("categoryForm") CategoryForm form,
+                         @Parameter(hidden = true) @Valid @ModelAttribute("categoryForm") CategoryForm form,
                          BindingResult bindingResult,
                          Model model,
                          RedirectAttributes redirectAttributes) {
@@ -90,6 +108,8 @@ public class AdminCategoryController {
         return "redirect:/admin/categories";
     }
 
+    @Operation(summary = "Архивировать категорию")
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/categories", content = @Content)
     @PostMapping("/{id}/archive")
     public String archive(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         categoryService.archive(id);

@@ -1,5 +1,12 @@
 package com.example.warehouse.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import com.example.warehouse.dto.ChangePasswordForm;
 import com.example.warehouse.exception.InvalidPasswordException;
 import com.example.warehouse.security.WarehouseUserDetails;
@@ -33,14 +40,19 @@ public class ProfileController {
         this.userDetailsService = userDetailsService;
     }
 
+    @Operation(summary = "Форма смены пароля")
     @GetMapping
     public String form(Model model) {
         model.addAttribute("passwordForm", new ChangePasswordForm());
         return "profile/password";
     }
 
+    @Operation(summary = "Сменить пароль текущего пользователя", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = ChangePasswordForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /", content = @Content)
     @PostMapping
-    public String change(@Valid @ModelAttribute("passwordForm") ChangePasswordForm form,
+    public String change(@Parameter(hidden = true) @Valid @ModelAttribute("passwordForm") ChangePasswordForm form,
                          BindingResult bindingResult,
                          Authentication authentication,
                          HttpServletRequest request,

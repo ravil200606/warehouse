@@ -1,5 +1,12 @@
 package com.example.warehouse.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import com.example.warehouse.dto.ProductForm;
 import com.example.warehouse.entity.Product;
 import com.example.warehouse.exception.BusinessException;
@@ -31,20 +38,26 @@ public class AdminProductController {
         this.categoryService = categoryService;
     }
 
+    @Operation(summary = "Список товаров для администратора")
     @GetMapping
     public String list(Model model) {
         model.addAttribute("products", productService.findAll());
         return "products/admin-list";
     }
 
+    @Operation(summary = "Форма создания товара")
     @GetMapping("/new")
     public String createForm(Model model) {
         prepareForm(model, new ProductForm(), false, "/admin/products", "Новый товар");
         return FORM_VIEW;
     }
 
+    @Operation(summary = "Создать товар", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = ProductForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/products", content = @Content)
     @PostMapping
-    public String create(@Valid @ModelAttribute("productForm") ProductForm form,
+    public String create(@Parameter(hidden = true) @Valid @ModelAttribute("productForm") ProductForm form,
                          BindingResult bindingResult,
                          Model model,
                          RedirectAttributes redirectAttributes) {
@@ -67,6 +80,7 @@ public class AdminProductController {
         return "redirect:/admin/products";
     }
 
+    @Operation(summary = "Форма редактирования товара")
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         Product product = productService.findById(id);
@@ -75,9 +89,13 @@ public class AdminProductController {
         return FORM_VIEW;
     }
 
+    @Operation(summary = "Изменить товар", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = ProductForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/products", content = @Content)
     @PostMapping("/{id}")
     public String update(@PathVariable Long id,
-                         @Valid @ModelAttribute("productForm") ProductForm form,
+                         @Parameter(hidden = true) @Valid @ModelAttribute("productForm") ProductForm form,
                          BindingResult bindingResult,
                          Model model,
                          RedirectAttributes redirectAttributes) {
@@ -102,6 +120,8 @@ public class AdminProductController {
         return "redirect:/admin/products";
     }
 
+    @Operation(summary = "Архивировать товар")
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /admin/products", content = @Content)
     @PostMapping("/{id}/archive")
     public String archive(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         productService.archive(id);

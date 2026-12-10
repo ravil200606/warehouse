@@ -1,5 +1,8 @@
 package com.example.warehouse.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import org.springdoc.core.annotations.ParameterObject;
+
 import com.example.warehouse.dto.ProductSearchCriteria;
 import com.example.warehouse.entity.Product;
 import com.example.warehouse.service.CategoryService;
@@ -28,20 +31,23 @@ public class CatalogController {
         this.operationService = operationService;
     }
 
+    @Operation(summary = "Каталог активных товаров с поиском и фильтрацией")
     @GetMapping("/")
-    public String catalog(@ModelAttribute("criteria") ProductSearchCriteria criteria, Model model) {
+    public String catalog(@ParameterObject @ModelAttribute("criteria") ProductSearchCriteria criteria, Model model) {
         List<Product> products = productService.search(criteria);
         model.addAttribute("products", products);
         model.addAttribute("categories", categoryService.findAll());
         return "index";
     }
 
+    @Operation(summary = "Карточка товара")
     @GetMapping("/products/{id}")
     public String product(@PathVariable Long id, Model model) {
         model.addAttribute("product", productService.findActiveById(id));
         return "products/detail";
     }
 
+    @Operation(summary = "История операций по товару")
     @GetMapping("/products/{id}/history")
     public String history(@PathVariable Long id, Model model) {
         model.addAttribute("product", productService.findById(id));

@@ -1,8 +1,14 @@
 package com.example.warehouse.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+
 import com.example.warehouse.dto.IssueForm;
 import com.example.warehouse.dto.ReturnForm;
-import com.example.warehouse.entity.Operation;
 import com.example.warehouse.entity.Product;
 import com.example.warehouse.exception.BusinessException;
 import com.example.warehouse.service.OperationService;
@@ -31,6 +37,7 @@ public class OperationController {
         this.operationService = operationService;
     }
 
+    @Operation(summary = "Форма выдачи товара")
     @GetMapping("/products/{id}/issue")
     public String issueForm(@PathVariable Long id, Model model) {
         model.addAttribute("product", productService.findActiveById(id));
@@ -40,9 +47,13 @@ public class OperationController {
         return "operations/issue";
     }
 
+    @Operation(summary = "Оформить выдачу товара", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = IssueForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /products/{id} или /products/{id}/history", content = @Content)
     @PostMapping("/products/{id}/issue")
     public String issue(@PathVariable Long id,
-                        @Valid @ModelAttribute("issueForm") IssueForm form,
+                        @Parameter(hidden = true) @Valid @ModelAttribute("issueForm") IssueForm form,
                         BindingResult bindingResult,
                         Authentication authentication,
                         Model model,
@@ -51,7 +62,7 @@ public class OperationController {
             model.addAttribute("product", productService.findById(id));
             return "operations/issue";
         }
-        Operation operation;
+        com.example.warehouse.entity.Operation operation;
         try {
             operation = operationService.issue(id, form, authentication.getName());
         } catch (BusinessException ex) {
@@ -63,6 +74,7 @@ public class OperationController {
         return "redirect:/products/" + id + (operation.getProduct().isActive() ? "" : "/history");
     }
 
+    @Operation(summary = "Форма возврата товара")
     @GetMapping("/products/{id}/return")
     public String returnForm(@PathVariable Long id, Model model) {
         model.addAttribute("product", productService.findActiveById(id));
@@ -70,9 +82,13 @@ public class OperationController {
         return "operations/return";
     }
 
+    @Operation(summary = "Оформить возврат товара", requestBody = @RequestBody(required = true,
+            content = @Content(mediaType = "application/x-www-form-urlencoded", schema = @Schema(implementation = ReturnForm.class))))
+    @ApiResponse(responseCode = "200", description = "Форма с ошибками", content = @Content(mediaType = "text/html"))
+    @ApiResponse(responseCode = "302", description = "Перенаправление на /products/{id}", content = @Content)
     @PostMapping("/products/{id}/return")
     public String returnProduct(@PathVariable Long id,
-                                @Valid @ModelAttribute("returnForm") ReturnForm form,
+                                @Parameter(hidden = true) @Valid @ModelAttribute("returnForm") ReturnForm form,
                                 BindingResult bindingResult,
                                 Authentication authentication,
                                 Model model,
@@ -93,6 +109,7 @@ public class OperationController {
         return "redirect:/products/" + id;
     }
 
+    @Operation(summary = "Журнал складских операций")
     @GetMapping("/operations")
     public String operations(Model model) {
         model.addAttribute("operations", operationService.findAll());
