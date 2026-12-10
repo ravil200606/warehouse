@@ -12,11 +12,14 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
-@Table(name = "operations", indexes = {
+@Table(name = "operations", uniqueConstraints = @UniqueConstraint(name = "uk_operations_issue_request",
+        columnNames = {"product_id", "performed_by_id", "request_id"}), indexes = {
         @Index(name = "idx_operations_product_time", columnList = "product_id, timestamp"),
         @Index(name = "idx_operations_time", columnList = "timestamp")
 })
@@ -56,6 +59,10 @@ public class Operation {
     @Column(updatable = false, length = 500)
     private String comment;
 
+    // Null for returns and operations recorded before request IDs were introduced.
+    @Column(name = "request_id", updatable = false)
+    private UUID requestId;
+
     protected Operation() {
     }
 
@@ -67,7 +74,8 @@ public class Operation {
                      LocalDateTime timestamp,
                      int balanceBefore,
                      int balanceAfter,
-                     String comment) {
+                     String comment,
+                     UUID requestId) {
         this.product = product;
         this.type = type;
         this.quantity = quantity;
@@ -77,6 +85,7 @@ public class Operation {
         this.balanceBefore = balanceBefore;
         this.balanceAfter = balanceAfter;
         this.comment = comment;
+        this.requestId = requestId;
     }
 
     public Long getId() {

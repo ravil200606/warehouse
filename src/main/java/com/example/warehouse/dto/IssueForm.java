@@ -6,7 +6,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import java.util.UUID;
+
 public class IssueForm {
+
+    @NotNull(message = "Не удалось определить номер заявки. Откройте форму выдачи заново.")
+    private UUID requestId;
 
     @NotNull(message = "Укажите количество.")
     @Positive(message = "Количество должно быть больше нуля.")
@@ -19,6 +24,14 @@ public class IssueForm {
 
     @Size(max = 500, message = "Комментарий не должен быть длиннее 500 символов.")
     private String comment;
+
+    public UUID getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(UUID requestId) {
+        this.requestId = requestId;
+    }
 
     public Integer getQuantity() {
         return quantity;

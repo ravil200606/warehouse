@@ -7,7 +7,10 @@
 
 <main class="container pb-5" style="max-width: 720px;">
     <div class="mb-3">
-        <a th:href="@{/products/{id}(id=${product.id})}" class="text-decoration-none">← К товару</a>
+        <a th:if="${product.active}" th:href="@{/products/{id}(id=${product.id})}"
+           class="text-decoration-none">← К товару</a>
+        <a th:unless="${product.active}" th:href="@{/products/{id}/history(id=${product.id})}"
+           class="text-decoration-none">← К истории товара</a>
     </div>
 
     <div class="card shadow-sm">
@@ -20,7 +23,17 @@
                       th:text="${'Доступно: ' + product.quantity + ' ' + product.unit.label}">Доступно: 0 шт.</span>
             </p>
 
-            <form th:action="@{/products/{id}/issue(id=${product.id})}" th:object="${issueForm}" method="post" novalidate>
+            <div th:unless="${product.active}" class="alert alert-danger">
+                Товар архивирован. Складские операции недоступны.
+            </div>
+
+            <form th:if="${product.active}" th:action="@{/products/{id}/issue(id=${product.id})}"
+                  th:object="${issueForm}" method="post" novalidate>
+                <input type="hidden" th:field="*{requestId}">
+                <div th:if="${#fields.hasErrors('requestId')}" class="alert alert-danger">
+                    Не удалось определить номер заявки.
+                    <a th:href="@{/products/{id}/issue(id=${product.id})}">Откройте форму выдачи заново.</a>
+                </div>
                 <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
                     <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">Ошибка</div>
                 </div>

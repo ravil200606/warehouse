@@ -14,8 +14,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import org.hibernate.annotations.Check;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+@DynamicUpdate // A metadata-only edit must not write back a stale quantity (and vice versa).
 @Check(constraints = "quantity >= 0")
 @Table(name = "products",
         uniqueConstraints = @UniqueConstraint(name = "uk_products_article", columnNames = "article"),

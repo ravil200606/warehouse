@@ -2,6 +2,7 @@ package com.example.warehouse.controller;
 
 import com.example.warehouse.dto.IssueForm;
 import com.example.warehouse.dto.ReturnForm;
+import com.example.warehouse.entity.Operation;
 import com.example.warehouse.entity.Product;
 import com.example.warehouse.exception.BusinessException;
 import com.example.warehouse.service.OperationService;
@@ -17,6 +18,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.UUID;
+
 @Controller
 public class OperationController {
 
@@ -31,7 +34,9 @@ public class OperationController {
     @GetMapping("/products/{id}/issue")
     public String issueForm(@PathVariable Long id, Model model) {
         model.addAttribute("product", productService.findActiveById(id));
-        model.addAttribute("issueForm", new IssueForm());
+        IssueForm form = new IssueForm();
+        form.setRequestId(UUID.randomUUID());
+        model.addAttribute("issueForm", form);
         return "operations/issue";
     }
 
@@ -42,20 +47,20 @@ public class OperationController {
                         Authentication authentication,
                         Model model,
                         RedirectAttributes redirectAttributes) {
-        Product product = productService.findActiveById(id);
         if (bindingResult.hasErrors()) {
-            model.addAttribute("product", product);
+            model.addAttribute("product", productService.findById(id));
             return "operations/issue";
         }
+        Operation operation;
         try {
-            operationService.issue(id, form, authentication.getName());
+            operation = operationService.issue(id, form, authentication.getName());
         } catch (BusinessException ex) {
             bindingResult.reject("operation", ex.getMessage());
-            model.addAttribute("product", product);
+            model.addAttribute("product", productService.findById(id));
             return "operations/issue";
         }
         redirectAttributes.addFlashAttribute("message", "Выдача оформлена.");
-        return "redirect:/products/" + id;
+        return "redirect:/products/" + id + (operation.getProduct().isActive() ? "" : "/history");
     }
 
     @GetMapping("/products/{id}/return")

@@ -64,6 +64,21 @@ class OperationServiceIntegrationTest {
     }
 
     @Test
+    void reusedRequestIdWithDifferentQuantityIsRejected() {
+        Product product = product(10, true);
+        IssueForm form = issueForm(2, "Иванов", null);
+        operationService.issue(product.getId(), form, performer.getUsername());
+        form.setQuantity(3);
+
+        assertThatThrownBy(() -> operationService.issue(product.getId(), form, performer.getUsername()))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("выдача уже оформлена");
+
+        assertThat(product.getQuantity()).isEqualTo(8);
+        assertThat(operationService.history(product.getId())).hasSize(1);
+    }
+
+    @Test
     void issueDecreasesQuantityAndWritesOperation() {
         Product product = product(10, true);
 
@@ -158,6 +173,7 @@ class OperationServiceIntegrationTest {
 
     private IssueForm issueForm(int quantity, String recipient, String comment) {
         IssueForm form = new IssueForm();
+        form.setRequestId(UUID.randomUUID());
         form.setQuantity(quantity);
         form.setRecipient(recipient);
         form.setComment(comment);

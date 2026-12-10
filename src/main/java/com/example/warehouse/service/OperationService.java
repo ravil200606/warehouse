@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class OperationService {
@@ -40,8 +41,25 @@ public class OperationService {
     @Transactional
     public Operation issue(Long productId, IssueForm form, String performedByUsername) {
         int requested = requirePositive(form.getQuantity());
+        if (form.getRequestId() == null) {
+            throw new BusinessException("Не удалось определить номер заявки. Откройте форму выдачи заново.");
+        }
         Product product = lockedProduct(productId);
         User performedBy = userService.findActiveByUsername(performedByUsername);
+        String recipient = form.getRecipient().trim();
+        String comment = trimToNull(form.getComment());
+
+        // Check under the product lock, so concurrent submissions cannot both create an issue.
+        Operation existing = operationRepository.findByProductIdAndPerformedByIdAndRequestId(
+                productId, performedBy.getId(), form.getRequestId()).orElse(null);
+        if (existing != null) {
+            if (existing.getQuantity() != requested || !existing.getRecipient().equals(recipient)
+                    || !Objects.equals(existing.getComment(), comment)) {
+                throw new BusinessException("По этой заявке выдача уже оформлена. Для новой выдачи откройте форму заново.");
+            }
+            return existing;
+        }
+        requireActive(product);
 
         int balanceBefore = product.getQuantity();
         if (requested > balanceBefore) {
@@ -54,12 +72,13 @@ public class OperationService {
                 product,
                 OperationType.ISSUE,
                 requested,
-                form.getRecipient().trim(),
+                recipient,
                 performedBy,
                 LocalDateTime.now(),
                 balanceBefore,
                 balanceAfter,
-                trimToNull(form.getComment()));
+                comment,
+                form.getRequestId());
         Operation saved = operationRepository.save(operation);
         log.info("Выдача: productId={}, quantity={}, balance {} -> {}, performedBy={}",
                 productId, requested, balanceBefore, balanceAfter, performedByUsername);
@@ -70,6 +89,7 @@ public class OperationService {
     public Operation returnProduct(Long productId, ReturnForm form, String performedByUsername) {
         int requested = requirePositive(form.getQuantity());
         Product product = lockedProduct(productId);
+        requireActive(product);
         User performedBy = userService.findActiveByUsername(performedByUsername);
 
         int balanceBefore = product.getQuantity();
@@ -90,7 +110,8 @@ public class OperationService {
                 LocalDateTime.now(),
                 balanceBefore,
                 balanceAfter,
-                trimToNull(form.getComment()));
+                trimToNull(form.getComment()),
+                null);
         Operation saved = operationRepository.save(operation);
         log.info("Возврат: productId={}, quantity={}, balance {} -> {}, performedBy={}",
                 productId, requested, balanceBefore, balanceAfter, performedByUsername);
@@ -111,12 +132,14 @@ public class OperationService {
     }
 
     private Product lockedProduct(Long productId) {
-        Product product = productRepository.findByIdForUpdate(productId)
+        return productRepository.findByIdForUpdate(productId)
                 .orElseThrow(() -> ResourceNotFoundException.product(productId));
+    }
+
+    private void requireActive(Product product) {
         if (!product.isActive()) {
             throw new ArchivedProductException(product.getName());
         }
-        return product;
     }
 
     private int requirePositive(Integer quantity) {

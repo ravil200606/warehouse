@@ -20,6 +20,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -27,6 +30,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -66,10 +70,44 @@ class PageRenderingIntegrationTest {
         product = productRepository.save(product);
 
         IssueForm form = new IssueForm();
+        form.setRequestId(UUID.randomUUID());
         form.setQuantity(2);
         form.setRecipient("Получатель");
         form.setComment("Комментарий");
         operationService.issue(product.getId(), form, performer.getUsername());
+    }
+
+    @Test
+    void repeatedIssuePostCreatesOnlyOneOperation() throws Exception {
+        String issueUrl = "/products/" + product.getId() + "/issue";
+        var employee = user(performer.getUsername()).roles("EMPLOYEE");
+        var page = mockMvc.perform(get(issueUrl).with(employee))
+                .andExpect(status().isOk())
+                .andReturn();
+        IssueForm form = (IssueForm) page.getModelAndView().getModel().get("issueForm");
+        String requestId = form.getRequestId().toString();
+        assertThat(page.getResponse().getContentAsString()).contains("name=\"requestId\" value=\"" + requestId + "\"");
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mockMvc.perform(post(issueUrl).with(employee).with(csrf())
+                            .param("requestId", requestId).param("quantity", "1").param("recipient", "Получатель"))
+                    .andExpect(redirectedUrl("/products/" + product.getId()));
+        }
+
+        assertThat(productRepository.findById(product.getId()).orElseThrow().getQuantity()).isEqualTo(7);
+        assertThat(operationService.history(product.getId())).hasSize(2); // Includes the setup issue.
+    }
+
+    @Test
+    void issuePostWithoutRequestIdDoesNotChangeStock() throws Exception {
+        mockMvc.perform(post("/products/{id}/issue", product.getId())
+                        .with(user(performer.getUsername()).roles("EMPLOYEE")).with(csrf())
+                        .param("quantity", "1").param("recipient", "Получатель"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Не удалось определить номер заявки.")));
+
+        assertThat(productRepository.findById(product.getId()).orElseThrow().getQuantity()).isEqualTo(8);
+        assertThat(operationService.history(product.getId())).hasSize(1);
     }
 
     @Test
